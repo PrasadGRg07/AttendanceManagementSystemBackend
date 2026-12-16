@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
@@ -43,7 +44,11 @@ class LoginView(APIView):
         username = serializer.validated_data['username']
         password = serializer.validated_data['password']
 
-        user = User.objects.select_related('profile').filter(username=username).first()
+        user = (
+            User.objects.select_related('profile')
+            .filter(Q(username=username) | Q(email__iexact=username))
+            .first()
+        )
         if user is None or not user.check_password(password):
             return Response(
                 {'detail': 'Invalid username or password.'},
